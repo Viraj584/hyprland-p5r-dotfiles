@@ -6,7 +6,7 @@ import sys
 
 cmd = " ".join(sys.argv[1:]).strip()
 if not cmd:
-    print("Usage: p5r-ctl <bar-flip|bar-edge top|left|right|calendar|power|launcher|switcher|scene-next|stealth|sfx-toggle|cutin MSG|close>", file=sys.stderr)
+    print("Usage: p5r-ctl <bar-flip|bar-edge top|left|right|calendar|power|launcher|switcher|control|keybinds|scene-next|stealth|sfx-toggle|cutin MSG|close>", file=sys.stderr)
     sys.exit(1)
 
 sock_path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "p5r-phantom.sock")

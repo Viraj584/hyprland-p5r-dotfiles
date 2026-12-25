@@ -2,7 +2,7 @@ import QtQuick
 import P5R 1.0
 import "../Widgets" as Wid
 
-// Bonus Idea D: Persona 5 Royal Meta-Nav Quick Launcher & Palace Window Switcher
+// Persona 5 Royal Meta-Nav Quick Launcher & Palace Window Switcher (Scrollable + Flatpak-aware)
 LayerWindow {
     id: navWin
 
@@ -22,20 +22,45 @@ LayerWindow {
     function rebuildList() {
         var q = query.trim().toLowerCase()
         var src = (mode === "windows") ? P5R.openWindows : P5R.apps
-        var out = []
+        var prefixMatches = []
+        var nameMatches = []
+        var otherMatches = []
         for (var i = 0; i < src.length; i++) {
             var it = src[i]
             if (mode === "windows") {
-                var hay = ((it.title || "") + " " + (it.cls || "")).toLowerCase()
-                if (q === "" || hay.indexOf(q) !== -1) out.push(it)
+                var title = (it.title || "").toLowerCase()
+                var cls = (it.cls || "").toLowerCase()
+                if (q === "") {
+                    prefixMatches.push(it)
+                } else if (title.indexOf(q) === 0 || cls.indexOf(q) === 0) {
+                    prefixMatches.push(it)
+                } else if (title.indexOf(q) !== -1 || cls.indexOf(q) !== -1) {
+                    nameMatches.push(it)
+                }
             } else {
-                var hayA = ((it.name || "") + " " + (it.comment || "") + " " + (it.category || "")).toLowerCase()
-                if (q === "" || hayA.indexOf(q) !== -1) out.push(it)
+                var nm = (it.name || "").toLowerCase()
+                var extra = ((it.genericName || "") + " " + (it.keywords || "") + " " + (it.comment || "") + " " + (it.category || "")).toLowerCase()
+                if (q === "") {
+                    prefixMatches.push(it)
+                } else if (nm.indexOf(q) === 0) {
+                    prefixMatches.push(it)
+                } else if (nm.indexOf(q) !== -1) {
+                    nameMatches.push(it)
+                } else if (extra.indexOf(q) !== -1) {
+                    otherMatches.push(it)
+                }
             }
-            if (out.length >= 9) break
         }
-        filtered = out
+        filtered = prefixMatches.concat(nameMatches).concat(otherMatches)
         if (currentIdx >= filtered.length) currentIdx = 0
+        if (appList.count > 0) appList.positionViewAtIndex(currentIdx, ListView.Contain)
+    }
+
+    function moveSelection(delta) {
+        if (filtered.length === 0) return
+        currentIdx = (currentIdx + delta + filtered.length) % filtered.length
+        appList.positionViewAtIndex(currentIdx, ListView.Contain)
+        P5R.playSfx("snap")
     }
 
     function openOverlay(targetMode) {
@@ -46,6 +71,7 @@ LayerWindow {
         if (mode === "windows") P5R.refreshWindows()
         else P5R.refreshApps()
         rebuildList()
+        appList.contentY = 0
         visible = true
         P5R.playSfx("slash")
         reveal = 0.0
@@ -95,8 +121,8 @@ LayerWindow {
 
         // Slanted Persona 5 Meta-Nav Container
         Item {
-            width: Math.min(parent.width - 80, 760)
-            height: Math.min(parent.height - 90, 620)
+            width: Math.min(parent.width - 80, 780)
+            height: Math.min(parent.height - 90, 640)
             anchors.centerIn: parent
             scale: 0.90 + 0.10 * navWin.reveal
             opacity: navWin.reveal
@@ -158,12 +184,22 @@ LayerWindow {
                                 else P5R.refreshApps()
                                 navWin.currentIdx = 0
                                 navWin.rebuildList()
+                                appList.contentY = 0
                                 P5R.playSfx("snap")
                                 searchBox.forceActiveFocus()
                             }
                         }
                     }
                 }
+            }
+
+            // Live Match Count Indicator
+            Text {
+                anchors.top: parent.top; anchors.topMargin: 34
+                anchors.right: parent.right; anchors.rightMargin: 32
+                text: navWin.filtered.length + (navWin.mode === "windows" ? " PALACES" : " APPS")
+                color: "#f7c948"
+                font.family: "MesloLGL Nerd Font Mono"; font.pixelSize: 11; font.weight: Font.Bold
             }
 
             // Search Input Box (Ransom-Note Crimson Accent)
@@ -192,20 +228,20 @@ LayerWindow {
                         navWin.query = text
                         navWin.currentIdx = 0
                         navWin.rebuildList()
+                        appList.contentY = 0
                     }
                     Keys.onEscapePressed: navWin.closeOverlay()
                     Keys.onReturnPressed: navWin.activateCurrent()
                     Keys.onEnterPressed: navWin.activateCurrent()
-                    Keys.onDownPressed: {
-                        if (navWin.filtered.length > 0) {
-                            navWin.currentIdx = (navWin.currentIdx + 1) % navWin.filtered.length
-                            P5R.playSfx("snap")
-                        }
-                    }
-                    Keys.onUpPressed: {
-                        if (navWin.filtered.length > 0) {
-                            navWin.currentIdx = (navWin.currentIdx - 1 + navWin.filtered.length) % navWin.filtered.length
-                            P5R.playSfx("snap")
+                    Keys.onDownPressed: navWin.moveSelection(1)
+                    Keys.onUpPressed: navWin.moveSelection(-1)
+                    Keys.onPressed: function(ev) {
+                        if (ev.key === Qt.Key_PageDown) {
+                            navWin.moveSelection(6)
+                            ev.accepted = true
+                        } else if (ev.key === Qt.Key_PageUp) {
+                            navWin.moveSelection(-6)
+                            ev.accepted = true
                         }
                     }
                     Keys.onTabPressed: {
@@ -214,6 +250,7 @@ LayerWindow {
                         else P5R.refreshApps()
                         navWin.currentIdx = 0
                         navWin.rebuildList()
+                        appList.contentY = 0
                         P5R.playSfx("snap")
                     }
                 }
@@ -222,24 +259,42 @@ LayerWindow {
                     visible: searchBox.text.length === 0
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left; anchors.leftMargin: 24
-                    text: navWin.mode === "windows" ? "ENTER TARGET WINDOW..." : "ENTER METAVERSE KEYWORD TO LAUNCH..."
+                    text: navWin.mode === "windows" ? "ENTER TARGET WINDOW..." : "SEARCH APPS (E.G. SOBER, ZEN, KITTY)..."
                     color: "#7c727a"; font.family: "Open Sans"; font.pixelSize: 15; font.italic: true
                 }
             }
 
-            // Slanted Comic Result Rows
-            Column {
+            // Scrollable Slanted Comic Result ListView (Wheel + Trackpad + Keys + Crimson Scrollbar)
+            Item {
                 anchors.top: parent.top; anchors.topMargin: 146
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 48
                 anchors.left: parent.left; anchors.leftMargin: 28
                 anchors.right: parent.right; anchors.rightMargin: 28
-                spacing: 6
 
-                Repeater {
+                ListView {
+                    id: appList
+                    anchors.fill: parent
+                    anchors.rightMargin: 12
+                    clip: true
+                    spacing: 6
+                    boundsBehavior: Flickable.StopAtBounds
+                    flickDeceleration: 3200
+                    maximumFlickVelocity: 2500
                     model: navWin.filtered
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(ev) {
+                            var step = (ev.angleDelta.y > 0) ? -96 : 96
+                            var maxY = Math.max(0, appList.contentHeight - appList.height)
+                            appList.contentY = Math.max(0, Math.min(maxY, appList.contentY + step))
+                        }
+                    }
+
                     delegate: Item {
                         property bool sel: index === navWin.currentIdx
-                        width: parent.width
-                        height: 42
+                        width: appList.width
+                        height: 44
 
                         Wid.ComicShape {
                             anchors.fill: parent
@@ -269,15 +324,15 @@ LayerWindow {
                                 color: "#fafafa"
                                 font.family: "Open Sans"; font.pixelSize: 14; font.weight: sel ? Font.Black : Font.Bold
                                 elide: Text.ElideRight
-                                width: parent.width * 0.52
+                                width: parent.width * 0.48
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: navWin.mode === "windows" ? modelData.cls : (modelData.comment || modelData.category || "")
+                                text: navWin.mode === "windows" ? modelData.cls : (modelData.comment || modelData.genericName || modelData.category || "")
                                 color: sel ? "#fafafa" : "#968b93"
                                 font.family: "Open Sans"; font.pixelSize: 11; font.italic: true
                                 elide: Text.ElideRight
-                                width: parent.width * 0.34
+                                width: parent.width * 0.36
                             }
                         }
 
@@ -285,9 +340,49 @@ LayerWindow {
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onEntered: navWin.currentIdx = index
                             onClicked: { navWin.currentIdx = index; navWin.activateCurrent() }
+                            onWheel: function(w) {
+                                var step = (w.angleDelta.y > 0) ? -96 : 96
+                                var maxY = Math.max(0, appList.contentHeight - appList.height)
+                                appList.contentY = Math.max(0, Math.min(maxY, appList.contentY + step))
+                            }
                         }
                     }
                 }
+
+                // P5R Crimson Scrollbar Indicator
+                Rectangle {
+                    visible: appList.contentHeight > appList.height
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 6
+                    color: "#1b161d"
+                    Rectangle {
+                        width: parent.width
+                        height: Math.max(28, parent.height * (appList.height / Math.max(1, appList.contentHeight)))
+                        y: (parent.height - height) * (appList.contentY / Math.max(1, appList.contentHeight - appList.height))
+                        color: "#e60012"
+                        border.color: "#f7c948"
+                        border.width: 1
+                    }
+                }
+
+                Text {
+                    visible: navWin.filtered.length === 0
+                    anchors.centerIn: parent
+                    text: "NO TARGETS FOUND IN METAVERSE"
+                    color: "#968b93"
+                    font.family: "Open Sans"; font.pixelSize: 14; font.weight: Font.Bold; font.italic: true
+                }
+            }
+
+            // Bottom Hint Strip
+            Text {
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 22
+                anchors.left: parent.left; anchors.leftMargin: 32
+                text: "SCROLL / ↑↓ NAVIGATE  ·  PGUP/PGDN JUMP  ·  TAB SWITCH MODE  ·  ENTER LAUNCH  ·  ESC CLOSE"
+                color: "#8f838b"
+                font.family: "MesloLGL Nerd Font Mono"; font.pixelSize: 10; font.weight: Font.Bold
             }
         }
     }

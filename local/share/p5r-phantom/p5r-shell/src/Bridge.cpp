@@ -496,20 +496,34 @@ void P5RBridge::refreshWindows() {
 }
 
 void P5RBridge::refreshApps() {
-    if (!m_apps.isEmpty()) return;
     QStringList dirs = {
         QDir::homePath() + QStringLiteral("/.local/share/applications"),
+        QDir::homePath() + QStringLiteral("/.local/share/flatpak/exports/share/applications"),
+        QStringLiteral("/var/lib/flatpak/exports/share/applications"),
+        QStringLiteral("/usr/local/share/applications"),
         QStringLiteral("/usr/share/applications")
     };
+    const QString xdgData = qEnvironmentVariable("XDG_DATA_DIRS");
+    for (const QString &base : xdgData.split(QLatin1Char(':'), Qt::SkipEmptyParts)) {
+        const QString appDir = base + QStringLiteral("/applications");
+        if (!dirs.contains(appDir)) dirs.append(appDir);
+    }
+
     QVariantList list;
     QSet<QString> seen;
+    static const QRegularExpression flatpakFwd(QStringLiteral("\\s+@@u?\\s+%[fFuU]\\s+@@"));
+    static const QRegularExpression flatpakFlag(QStringLiteral("\\s+--file-forwarding\\b"));
+    static const QRegularExpression fieldCode(QStringLiteral("\\s+%[fFuUdDnNickvm]"));
+    static const QRegularExpression trailingDash(QStringLiteral("\\s+--\\s*$"));
+
     for (const QString &dirPath : dirs) {
         QDir d(dirPath);
-        for (const QString &fn : d.entryList({QStringLiteral("*.desktop")}, QDir::Files)) {
+        if (!d.exists()) continue;
+        for (const QString &fn : d.entryList({QStringLiteral("*.desktop")}, QDir::Files | QDir::Readable)) {
             QFile f(d.absoluteFilePath(fn));
             if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
             bool inEntry = false, noDisplay = false, hidden = false, isApp = true;
-            QString name, comment, execCmd, cats;
+            QString name, genericName, comment, keywords, execCmd, cats;
             while (!f.atEnd()) {
                 const QString line = QString::fromUtf8(f.readLine()).trimmed();
                 if (line.startsWith(QLatin1Char('['))) { inEntry = (line == QLatin1String("[Desktop Entry]")); continue; }
@@ -518,18 +532,27 @@ void P5RBridge::refreshApps() {
                 else if (line.startsWith(QLatin1String("Hidden=true"))) hidden = true;
                 else if (line.startsWith(QLatin1String("Type=")) && line != QLatin1String("Type=Application")) isApp = false;
                 else if (line.startsWith(QLatin1String("Name=")) && name.isEmpty()) name = line.mid(5);
+                else if (line.startsWith(QLatin1String("GenericName=")) && genericName.isEmpty()) genericName = line.mid(12);
                 else if (line.startsWith(QLatin1String("Comment=")) && comment.isEmpty()) comment = line.mid(8);
+                else if (line.startsWith(QLatin1String("Keywords=")) && keywords.isEmpty()) keywords = line.mid(9);
                 else if (line.startsWith(QLatin1String("Exec=")) && execCmd.isEmpty()) execCmd = line.mid(5);
                 else if (line.startsWith(QLatin1String("Categories="))) cats = line.mid(11);
             }
             if (!isApp || noDisplay || hidden || name.isEmpty() || execCmd.isEmpty()) continue;
-            if (seen.contains(name.toLower())) continue;
-            seen.insert(name.toLower());
-            static QRegularExpression fieldCode(QStringLiteral("\\s+%[fFuUdDnNickvm]"));
+            const QString key = name.toLower();
+            if (seen.contains(key)) continue;
+            seen.insert(key);
+
+            execCmd.remove(flatpakFwd);
+            execCmd.remove(flatpakFlag);
             execCmd.remove(fieldCode);
+            execCmd.remove(trailingDash);
+
             QVariantMap item;
             item.insert(QStringLiteral("name"), name);
-            item.insert(QStringLiteral("comment"), comment);
+            item.insert(QStringLiteral("genericName"), genericName);
+            item.insert(QStringLiteral("comment"), comment.isEmpty() ? genericName : comment);
+            item.insert(QStringLiteral("keywords"), keywords);
             item.insert(QStringLiteral("exec"), execCmd.trimmed());
             item.insert(QStringLiteral("category"), cats.section(QLatin1Char(';'), 0, 0));
             list.append(item);

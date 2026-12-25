@@ -10,6 +10,7 @@ LayerWindow {
     signal openLauncher()
     signal openSwitcher()
     signal openControl()
+    signal openKeybinds()
 
     property string edge: P5R.barEdge
     property bool vertical: edge === "left" || edge === "right"
@@ -391,9 +392,10 @@ LayerWindow {
                 }
             }
 
-            // Pin 2-Style Jagged Comic Action Badges (Calendar, Control Hub, Flip, Scene, Stealth, SFX)
+            // Pin 2-Style Jagged Comic Action Badges (Keybinds, Calendar, Control Hub, Flip, Scene, Stealth, SFX)
             Repeater {
                 model: [
+                    { id: "keys",    glyph: "⌨",  tip: "KEYS",  col: "#f7c948", accent: "#e60012" },
                     { id: "cal",     glyph: "📅", tip: "CAL",   col: "#fafafa", accent: "#e60012" },
                     { id: "ctrl",    glyph: "⚙",  tip: "HUB",   col: "#00d4ff", accent: "#e6005c" },
                     { id: "flip",    glyph: "⇄",  tip: "SIDE",  col: "#f7c948", accent: "#e6005c" },
@@ -402,7 +404,8 @@ LayerWindow {
                     { id: "sfx",     glyph: P5R.sfxEnabled ? "🔊" : "🔇", tip: "SFX", col: P5R.sfxEnabled ? "#fafafa" : "#776c74", accent: "#e60012" }
                 ]
                 delegate: Item {
-                    width: 34; height: 36
+                    width: modelData.id === "keys" ? 54 : 34
+                    height: 36
                     anchors.verticalCenter: parent.verticalCenter
                     Wid.ComicShape {
                         anchors.fill: parent
@@ -417,10 +420,12 @@ LayerWindow {
                     }
                     Text {
                         anchors.centerIn: parent
-                        text: modelData.glyph
+                        text: modelData.id === "keys" ? "KEYS" : modelData.glyph
                         color: actMouse.containsMouse ? "#08080a" : modelData.col
-                        font.pixelSize: 13
+                        font.family: modelData.id === "keys" ? "Open Sans" : ""
+                        font.pixelSize: modelData.id === "keys" ? 10 : 13
                         font.weight: Font.Black
+                        font.italic: modelData.id === "keys"
                     }
                     MouseArea {
                         id: actMouse
@@ -428,7 +433,8 @@ LayerWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (modelData.id === "cal") barWin.openCalendar()
+                            if (modelData.id === "keys") barWin.openKeybinds()
+                            else if (modelData.id === "cal") barWin.openCalendar()
                             else if (modelData.id === "ctrl") barWin.openControl()
                             else if (modelData.id === "flip") P5R.cycleBarEdge()
                             else if (modelData.id === "scene") P5R.cycleScene()
@@ -637,6 +643,7 @@ LayerWindow {
             // Quick Action Mini-Shards
             Repeater {
                 model: [
+                    { id: "keys",    glyph: "⌨",  accent: "#f7c948" },
                     { id: "cal",     glyph: "📅", accent: "#e60012" },
                     { id: "scene",   glyph: "✦",  accent: "#e6005c" },
                     { id: "stealth", glyph: "⚡", accent: P5R.stealthMode ? "#f7c948" : "#00d4ff" },
@@ -658,7 +665,8 @@ LayerWindow {
                     MouseArea {
                         id: vAct; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (modelData.id === "cal") barWin.openCalendar()
+                            if (modelData.id === "keys") barWin.openKeybinds()
+                            else if (modelData.id === "cal") barWin.openCalendar()
                             else if (modelData.id === "scene") P5R.cycleScene()
                             else if (modelData.id === "stealth") P5R.toggleStealth()
                             else if (modelData.id === "sfx") P5R.toggleSfx()

@@ -34,10 +34,10 @@ ACTIONS = (
     ("Session", "power", NOCT + ["panel-open", "session"]),
 )
 
-PINNED = ["zen.desktop", "kitty.desktop", "org.kde.dolphin.desktop", "antigravity.desktop",
-          "com.anthropic.Claude.desktop", "steam.desktop", "com.heroicgameslauncher.hgl.desktop",
-          "btop.desktop", "org.gnome.TextEditor.desktop", "org.qbittorrent.qBittorrent.desktop",
-          "localsend.desktop", "mpv.desktop"]
+PINNED = ["zen.desktop", "kitty.desktop", "org.kde.dolphin.desktop", "org.vinegarhq.Sober.desktop",
+          "antigravity.desktop", "com.anthropic.Claude.desktop", "steam.desktop",
+          "com.heroicgameslauncher.hgl.desktop", "btop.desktop", "org.gnome.TextEditor.desktop",
+          "org.qbittorrent.qBittorrent.desktop", "localsend.desktop", "mpv.desktop"]
 
 TOGGLES = (
     ("WIFI", NOCT + ["wifi-toggle"]),
