@@ -1,0 +1,16 @@
+# Build outputs
+local/share/p5r-phantom/p5r-shell/build/
+local/share/p5r-phantom/p5r-shell/p5r-phantom-shell
+*.o
+*.so
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime / editor artifacts
+.DS_Store
+*.swp
+*.swo
+*~

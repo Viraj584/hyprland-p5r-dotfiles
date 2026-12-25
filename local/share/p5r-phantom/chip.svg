@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <!-- Phantom Thief stylized mask + Royal gold star -->
+  <polygon points="4,8 37,4 35,34 6,37" fill="#e60012" stroke="#fafafa" stroke-width="2" stroke-linejoin="miter"/>
+  <polygon points="7,11 34,8 32,31 9,34" fill="#0a0a0c"/>
+  <!-- Stylized Joker domino mask silhouette -->
+  <path d="M9 19 L17 15 L20 18 L23 15 L31 19 L27 25 L20 22 L13 25 Z" fill="#fafafa"/>
+  <polygon points="13,19.5 17.5,18 16.5,21.5" fill="#0a0a0c"/>
+  <polygon points="27,19.5 22.5,18 23.5,21.5" fill="#0a0a0c"/>
+  <!-- Royal gold 5-point star -->
+  <polygon points="31,7 32.3,10.2 35.8,10.4 33,12.5 34,15.8 31,13.9 28,15.8 29,12.5 26.2,10.4 29.7,10.2" fill="#f7c948"/>
+</svg>

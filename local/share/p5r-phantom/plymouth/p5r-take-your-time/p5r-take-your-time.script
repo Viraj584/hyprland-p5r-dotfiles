@@ -1,0 +1,18 @@
+Window.SetBackgroundTopColor(0.031, 0.031, 0.039);
+Window.SetBackgroundBottomColor(0.031, 0.031, 0.039);
+
+for (i = 0; i < 24; i++) {
+    if (i < 10) idx = "0" + i; else idx = "" + i;
+    frames[i] = Image("frame-" + idx + ".png");
+}
+
+sprite = Sprite();
+sprite.SetX(Window.GetWidth() / 2 - frames[0].GetWidth() / 2);
+sprite.SetY(Window.GetHeight() / 2 - frames[0].GetHeight() / 2);
+
+tick = 0;
+fun refresh_callback() {
+    tick++;
+    sprite.SetImage(frames[Math.Int(tick / 2) % 24]);
+}
+Plymouth.SetRefreshFunction(refresh_callback);

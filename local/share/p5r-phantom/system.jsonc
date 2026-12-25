@@ -1,0 +1,13 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "/home/chivda/.local/share/persona-royal/uplink.txt",
+    "color": { "1": "red", "2": "yellow", "3": "white" },
+    "padding": { "right": 4 }
+  },
+  "display": { "separator": "  ★  ", "color": { "keys": "red", "title": "yellow" } },
+  "modules": [
+    "title", "separator", "host", "os", "kernel", "uptime", "display", "wm",
+    "terminal", "cpu", "gpu", "memory", "battery"
+  ]
+}

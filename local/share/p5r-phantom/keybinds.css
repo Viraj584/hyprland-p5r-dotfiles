@@ -1,0 +1,138 @@
+/* CONTROLS — Persona 5 Royal keybinds sheet */
+window.kb-window {
+    background-color: #0a0a0c;
+    color: #fafafa;
+    border: 2px solid #fafafa;
+    border-top: 4px solid #e60012;
+    border-radius: 0;
+    font-family: "Open Sans", "Noto Sans", sans-serif;
+}
+.kb-root { background-color: #0a0a0c; }
+
+/* Header */
+.kb-header {
+    padding: 16px 24px 14px;
+    border-bottom: 2px solid #e60012;
+    background-image: linear-gradient(105deg, rgba(230, 0, 18, 0.24), rgba(10, 10, 12, 0));
+}
+.kb-title {
+    color: #fafafa;
+    font: italic 900 48px "Open Sans";
+    letter-spacing: -1.5px;
+}
+.kb-subtitle {
+    color: #f7c948;
+    font: bold 11px "MesloLGL Nerd Font Mono";
+    letter-spacing: 2px;
+    margin-top: -2px;
+}
+entry.kb-search {
+    background-color: #161419;
+    color: #fafafa;
+    caret-color: #e60012;
+    border: 2px solid #fafafa;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    min-height: 36px;
+    padding: 0 10px;
+    font: 13px "MesloLGL Nerd Font Mono";
+}
+entry.kb-search:focus-within { border-color: #e60012; box-shadow: inset 0 -3px #f7c948; }
+entry.kb-search image { color: #e60012; }
+entry.kb-search text placeholder { color: #8c828a; }
+entry.kb-search text selection { background-color: #e60012; color: #fafafa; }
+button.kb-close {
+    background: #161419;
+    color: #fafafa;
+    border: 2px solid #fafafa;
+    border-radius: 0;
+    box-shadow: none;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    font: bold 14px "MesloLGL Nerd Font Mono";
+}
+button.kb-close:hover { background: #e60012; color: #fafafa; border-color: #f7c948; }
+
+/* Body */
+.kb-scroll, .kb-scroll > viewport { background-color: transparent; }
+.kb-scroll scrollbar { background: transparent; border: 0; }
+.kb-scroll scrollbar slider {
+    background-color: rgba(230, 0, 18, 0.7);
+    border-radius: 0;
+    min-width: 5px;
+}
+.kb-scroll scrollbar slider:hover { background-color: #f7c948; }
+.kb-flow { padding: 18px 22px 22px; }
+.kb-flow > flowboxchild { padding: 0; background: transparent; outline: none; }
+
+.kb-card {
+    background-color: #141217;
+    background-image: linear-gradient(225deg, #e60012 13px, rgba(0, 0, 0, 0) 13px);
+    border: 1px solid rgba(250, 250, 250, 0.45);
+    border-left: 4px solid #e60012;
+    border-radius: 0;
+    padding: 12px 16px 14px 14px;
+}
+.kb-group {
+    color: #fafafa;
+    font: italic 900 14px "Open Sans";
+    letter-spacing: 2.5px;
+    margin-bottom: 6px;
+}
+.kb-sub {
+    color: #f7c948;
+    font: bold 10px "MesloLGL Nerd Font Mono";
+    letter-spacing: 2px;
+    margin: 8px 0 2px;
+    padding-bottom: 2px;
+    border-bottom: 1px dashed rgba(247, 201, 72, 0.35);
+}
+
+.kb-bind {
+    padding: 4px 6px 5px;
+    border-bottom: 1px solid transparent;
+}
+.kb-bind:hover {
+    border-bottom-color: #f7c948;
+    background-color: rgba(230, 0, 18, 0.16);
+}
+.kb-cap {
+    background-color: #0a0a0c;
+    color: #fafafa;
+    border: 1px solid #fafafa;
+    border-bottom: 2px solid #e60012;
+    border-radius: 0;
+    padding: 1px 7px;
+    min-width: 12px;
+    font: bold 11px "MesloLGL Nerd Font Mono";
+}
+.kb-cap.kb-mod { color: #f7c948; border-color: #f7c948; }
+.kb-bind:hover .kb-cap { background-color: #e60012; color: #fafafa; border-color: #fafafa; }
+.kb-desc { color: #fafafa; font: 13px "Open Sans"; }
+.kb-desc.kb-raw { color: #9c929a; font: 11px "MesloLGL Nerd Font Mono"; }
+.kb-tag {
+    color: #f7c948;
+    font: bold 9px "MesloLGL Nerd Font Mono";
+    letter-spacing: 1px;
+}
+.kb-empty {
+    color: #e60012;
+    font: italic 900 15px "Open Sans";
+    letter-spacing: 2px;
+    margin: 40px;
+}
+
+/* Footer */
+.kb-footer {
+    padding: 8px 24px 10px;
+    border-top: 2px solid #e60012;
+    background-color: #141217;
+}
+.kb-hint {
+    color: #cbc3c8;
+    font: bold 11px "MesloLGL Nerd Font Mono";
+    letter-spacing: 1.6px;
+}
+.kb-path { color: rgba(203, 195, 200, 0.6); letter-spacing: 0; }

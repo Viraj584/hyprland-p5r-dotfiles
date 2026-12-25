@@ -1,0 +1,46 @@
+/* Persona 5 Royal • PHANTOM EDITION — Zen Browser Web & Internal Pages (userContent.css) */
+
+:root {
+  scrollbar-color: #e60012 #08080a !important;
+  scrollbar-width: thin !important;
+}
+
+::selection {
+  background: #e60012 !important;
+  color: #fafafa !important;
+}
+
+/* Theme internal browser pages (about:blank, about:home, about:newtab, about:preferences, about:addons) */
+@-moz-document url("about:blank"), url("about:newtab"), url("about:home") {
+  body {
+    background-color: #08080a !important;
+    background-image:
+      radial-gradient(rgba(250, 250, 250, 0.06) 1.4px, transparent 1.4px),
+      linear-gradient(125deg, #08080a 0%, #17080d 55%, #08080a 100%) !important;
+    background-size: 10px 10px, 100% 100% !important;
+    color: #fafafa !important;
+  }
+}
+
+@-moz-document url-prefix("about:preferences"), url-prefix("about:addons"), url-prefix("about:config") {
+  :root {
+    --in-content-page-background: #08080a !important;
+    --in-content-box-background: #141117 !important;
+    --in-content-page-color: #fafafa !important;
+    --in-content-primary-button-background: #e60012 !important;
+    --in-content-primary-button-background-hover: #f7c948 !important;
+    --in-content-primary-button-text-color: #fafafa !important;
+    --in-content-accent-color: #e60012 !important;
+    --in-content-border-color: #3d323a !important;
+    --in-content-focus-outline-color: #f7c948 !important;
+  }
+  button, input, menulist, .card {
+    border-radius: 0px !important;
+  }
+  .category[selected] {
+    background: #e60012 !important;
+    color: #fafafa !important;
+    border-left: 5px solid #f7c948 !important;
+    font-weight: 800 !important;
+  }
+}

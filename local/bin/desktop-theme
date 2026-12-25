@@ -1,0 +1,210 @@
+#!/usr/bin/python
+"""Select a desktop profile and its per-output Noctalia wallpaper."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+import tomllib
+
+HOME = Path.home()
+SHARE = HOME / ".local/share"
+STATE = HOME / ".local/state/noctalia"
+SETTINGS = STATE / "settings.toml"
+PLAYER = "noctalia/mpvpaper"
+PROFILES = {
+    "phantom": ("p5r-phantom", "P5R-Phantom/Panther-Pin2-HD", "P5RPhantom"),
+    "persona": ("persona-royal", "Persona-Royal/Phantom-Royal", "PersonaRoyal"),
+    "edgerunners": ("edgerunners", "Edgerunners/Night-City", "NeonRunner"),
+    "sakura": ("sakura-moon", "Sakura-Moon/Moonlit-Falls", "SakuraMoon"),
+    "tokyo-ghoul": ("tokyo-ghoul", "Tokyo-Ghoul/Touka-Re", "TokyoGhoul"),
+    "bleach": ("bleach", "Bleach/Yoruichi-Flash", "BleachFlash"),
+}
+
+
+def set_icon_theme(icon_theme):
+    """Sync the active icon theme across GTK3, GTK4, KDE, Qt6, and GSettings."""
+    cfg = HOME / ".config"
+    # GTK 3 & GTK 4
+    for gtk_dir in ("gtk-3.0", "gtk-4.0"):
+        ini = cfg / gtk_dir / "settings.ini"
+        if ini.exists():
+            text = ini.read_text()
+            if re.search(r"(?m)^gtk-icon-theme-name\s*=", text):
+                text = re.sub(r"(?m)^gtk-icon-theme-name\s*=.*$", f"gtk-icon-theme-name={icon_theme}", text)
+            else:
+                text = text.rstrip() + f"\ngtk-icon-theme-name={icon_theme}\n"
+            atomic_text(ini, text)
+        elif gtk_dir == "gtk-4.0" and (cfg / "gtk-3.0/settings.ini").exists():
+            ini.parent.mkdir(parents=True, exist_ok=True)
+            atomic_text(ini, (cfg / "gtk-3.0/settings.ini").read_text())
+    # KDE (Dolphin, etc.)
+    kde = cfg / "kdeglobals"
+    if kde.exists():
+        text = kde.read_text()
+        pattern = r"(?ms)(^\[Icons\]\n)(.*?)(?=^\[|\Z)"
+        m = re.search(pattern, text)
+        if m:
+            body = m[2]
+            if re.search(r"(?m)^Theme\s*=", body):
+                body = re.sub(r"(?m)^Theme\s*=.*$", f"Theme={icon_theme}", body)
+            else:
+                body = body.rstrip() + f"\nTheme={icon_theme}\n"
+            text = text[:m.start(2)] + body + text[m.end(2):]
+        else:
+            text = text.rstrip() + f"\n\n[Icons]\nTheme={icon_theme}\n"
+        atomic_text(kde, text)
+    # Qt6ct
+    qt6 = cfg / "qt6ct/qt6ct.conf"
+    if qt6.exists():
+        text = qt6.read_text()
+        if re.search(r"(?m)^icon_theme\s*=", text):
+            text = re.sub(r"(?m)^icon_theme\s*=.*$", f"icon_theme={icon_theme}", text)
+            atomic_text(qt6, text)
+    # GSettings (GTK4 / libadwaita / xdg-desktop-portal)
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme],
+        check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+
+
+def atomic_text(path, content):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as out:
+        out.write(content)
+        if path.exists():
+            os.fchmod(out.fileno(), path.stat().st_mode & 0o777)
+    os.replace(out.name, path)
+
+
+def set_fields(fields):
+    # The settings UI owns this file. Preserve its other sections and comments.
+    source = SETTINGS.read_text()
+    for section, values in fields.items():
+        pattern = r"(?ms)(^[ \t]*\[" + re.escape(section) + r"\][ \t]*\n)(.*?)(?=^[ \t]*\[|\Z)"
+        match = re.search(pattern, source)
+        if match is None:
+            source = source.rstrip() + f"\n\n[{section}]\n"
+            match = re.search(pattern, source)
+        body = match[2]
+        for key, value in values.items():
+            line = key + " = " + json.dumps(value, ensure_ascii=False)
+            # Arrays written by Noctalia can span multiple lines.
+            field = r"(?m)^[ \t]*" + re.escape(key) + r"[ \t]*=[ \t]*(?:\[[^\]]*\]|[^\n]*)"
+            if re.search(field, body):
+                body = re.sub(field, lambda _: line, body, count=1)
+            else:
+                body = body.rstrip() + "\n" + line + "\n\n"
+        source = source[:match.start(2)] + body + source[match.end(2):]
+    tomllib.loads(source)
+    atomic_text(SETTINGS, source)
+
+
+def activate(name):
+    directory, scene, icon_theme = PROFILES[name]
+    profile = SHARE / directory
+    config = tomllib.loads((profile / "noctalia.toml").read_text())
+    still = HOME / "Pictures" / (scene + ".jpg")
+    video = HOME / "Videos" / (scene + ".mp4")
+    for hud_updater in sorted(profile.glob("update-*-hud.py")):
+        if hud_updater.is_file():
+            subprocess.run(["python3", str(hud_updater)], check=False)
+    for path in (still, video, profile / "accent.lua", profile / "menu.py"):
+        if not path.is_file():
+            raise SystemExit(f"Missing theme asset: {path}")
+
+    enabled = tomllib.loads(SETTINGS.read_text()).get("plugins", {}).get("enabled", [])
+    player_socket = STATE / "mpvpaper/ipc-eDP-1.sock"
+    log = HOME / ".cache/noctalia/noctalia.log"
+    offset = log.stat().st_size if log.exists() else 0
+    try:
+        if PLAYER in enabled:
+            set_fields({"plugins": {"enabled": [p for p in enabled if p != PLAYER]}})
+            # A running service retains assignments in memory. Let it unload first.
+            for _ in range(40):
+                time.sleep(0.1)
+                if log.exists():
+                    with log.open("rb") as reader:
+                        reader.seek(offset)
+                        if b"stopping service 'noctalia/mpvpaper:service'" in reader.read():
+                            time.sleep(0.4)
+                            break
+                if not player_socket.exists():
+                    time.sleep(0.5)
+                    break
+        # Ensure no stale mpvpaper processes stay stacked in Hyprland layer 0
+        subprocess.run(["pkill", "-x", "mpvpaper"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.25)
+        subprocess.run(["pkill", "-9", "-x", "mpvpaper"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.15)
+
+        assignments = STATE / "mpvpaper/assignments.json"
+        data = json.loads(assignments.read_text()) if assignments.exists() else {}
+        for key in ("assignments", "lastAssignments"):
+            mapping = data.setdefault(key, {})
+            mapping.pop("*", None)
+            mapping["eDP-1"] = str(video)
+        atomic_text(assignments, json.dumps(data) + "\n")
+        active = SHARE / "desktop-active"
+        staging = active.with_name(f".desktop-active-{os.getpid()}")
+        staging.symlink_to(profile)
+        staging.replace(active)
+        fields = {
+            "theme": {"mode": "dark", "source": "custom", "custom_palette": config["theme"]["custom_palette"]},
+            "desktop_widgets": {"widget_order": config["desktop_widgets"]["widget_order"]},
+        }
+        for section in ("wallpaper.default", "wallpaper.last", "wallpaper.monitors.eDP-1"):
+            fields[section] = {"path": str(still)}
+        set_fields(fields)
+    finally:
+        current = tomllib.loads(SETTINGS.read_text()).get("plugins", {}).get("enabled", [])
+        if PLAYER not in current:
+            set_fields({"plugins": {"enabled": current + [PLAYER]}})
+    set_icon_theme(icon_theme)
+    for unit, proc in (("p5r-eyes.service", "p5r-eyes"),
+                       ("p3r-shell.service", "p3r-shell"),
+                       ("p5r-phantom-shell.service", "p5r-phantom-shell")):
+        subprocess.run(["systemctl", "--user", "stop", unit], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["pkill", "-x", proc], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    eyes_bin = profile / "p5r-eyes"
+    phantom_bin = profile / "p5r-shell/p5r-phantom-shell"
+    if phantom_bin.is_file():
+        subprocess.run(["noctalia", "msg", "desktop-widgets-hide"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["noctalia", "msg", "bar-hide"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run([
+            "systemd-run", "--user", "--unit=p5r-phantom-shell",
+            "--setenv=QT_QPA_PLATFORM=wayland",
+            "--setenv=QSG_RENDER_LOOP=threaded",
+            str(phantom_bin),
+        ], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        subprocess.run(["noctalia", "msg", "bar-show"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if eyes_bin.is_file():
+            subprocess.run(["systemd-run", "--user", "--unit=p5r-eyes", str(eyes_bin)],
+                           check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    (HOME / ".config/hypr/hyprland.lua").touch()
+    (HOME / ".config/noctalia/config.toml").touch()
+    subprocess.run(["hyprctl", "reload"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sync_script = SHARE / "p5r-phantom/sync-extras.py"
+    if phantom_bin.is_file():
+        time.sleep(0.5)
+        subprocess.run(["noctalia", "msg", "desktop-widgets-hide"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["noctalia", "msg", "bar-hide"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if sync_script.is_file():
+            subprocess.run(["python3", str(sync_script), "on"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        if sync_script.is_file():
+            subprocess.run(["python3", str(sync_script), "off"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print(f"Selected {name}.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile", choices=PROFILES)
+    args = parser.parse_args()
+    with (STATE / ".desktop-theme.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        activate(args.profile)

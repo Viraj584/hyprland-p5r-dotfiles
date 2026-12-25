@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#151318"/>
+      <stop offset="100%" stop-color="#08080a"/>
+    </linearGradient>
+  </defs>
+  <polygon points="9,8 61,4 58,60 5,62" fill="#e60012"/>
+  <polygon points="6,5 58,2 56,56 3,59" fill="#fafafa"/>
+  <polygon points="8.5,7.5 55.5,4.8 53.5,53.5 5.8,56.2" fill="url(#bg)"/>
+  <polygon points="8.5,7.5 16,7 11,55.8 5.8,56.2" fill="#fafafa" opacity="0.22"/>
+  <polygon points="50,7 51.5,10.5 55.3,10.7 52.3,13 53.4,16.6 50,14.5 46.6,16.6 47.7,13 44.7,10.7 48.5,10.5" fill="#f7c948"/>
+  <g transform="rotate(-3 32 32)"><path d="M33.6 36.5 L33.3 37.8 L35.5 39.6 L33.9 42.1 L31.4 40.7 L30.3 41.5 L29.1 42.1 L29.5 45.0 L26.5 45.6 L25.8 42.8 L24.5 42.6 L23.2 42.3 L21.4 44.5 L18.9 42.9 L20.3 40.4 L19.5 39.3 L18.9 38.1 L16.0 38.5 L15.4 35.5 L18.2 34.8 L18.4 33.5 L18.7 32.2 L16.5 30.4 L18.1 27.9 L20.6 29.3 L21.7 28.5 L22.9 27.9 L22.5 25.0 L25.5 24.4 L26.2 27.2 L27.5 27.4 L28.8 27.7 L30.6 25.5 L33.1 27.1 L31.7 29.6 L32.5 30.7 L33.1 31.9 L36.0 31.5 L36.6 34.5 L33.8 35.2 Z" fill="#0a0a0c" stroke="#fafafa" stroke-width="2.1" stroke-linejoin="miter"/><circle cx="26" cy="35" r="3.5" fill="none" stroke="#fafafa" stroke-width="1.9"/><path d="M46.4 23.5 L46.1 24.8 L47.9 26.2 L46.2 28.5 L44.3 27.3 L43.2 27.9 L42.0 28.3 L41.7 30.6 L38.8 30.3 L38.9 28.0 L37.8 27.4 L36.9 26.5 L34.8 27.4 L33.6 24.8 L35.6 23.7 L35.6 22.5 L35.9 21.2 L34.1 19.8 L35.8 17.5 L37.7 18.7 L38.8 18.1 L40.0 17.7 L40.3 15.4 L43.2 15.7 L43.1 18.0 L44.2 18.6 L45.1 19.5 L47.2 18.6 L48.4 21.2 L46.4 22.3 Z" fill="#0a0a0c" stroke="#f7c948" stroke-width="2" stroke-linejoin="miter"/><circle cx="41" cy="23" r="2.3" fill="none" stroke="#f7c948" stroke-width="1.7"/></g>
+</svg>

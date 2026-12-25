@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Persona 5 Royal - Take Your Time
+Description=Persona 5 Royal Phantom Thieves boot splash animation
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/p5r-take-your-time
+ScriptFile=/usr/share/plymouth/themes/p5r-take-your-time/p5r-take-your-time.script
